@@ -6,7 +6,7 @@ A patient-facing SMART on FHIR app for GitHub Pages. The patient opens the app, 
 
 | File | Purpose |
 | --- | --- |
-| `index.html` | App home and OAuth redirect target. Calls `FHIR.oauth2.ready()` and shows name, gender, birth date, and age. |
+| `index.html` | App home and OAuth redirect target. Calls `FHIR.oauth2.ready()` shows name, gender, birth date, and age, then reads the patient's latest height, blood pressure, HDL, and LDL Observations. |
 | `launch.html` | Patient standalone launch. Calls `FHIR.oauth2.authorize()`. |
 | `health.html` | Static hosting smoke check. |
 | `.nojekyll` | Serves the files as-is on GitHub Pages. |
@@ -28,4 +28,4 @@ These URLs assume a project site with the default domain. A repository named `<o
 
 ## Patient sign-in
 
-`launch.html` starts a standalone launch at the [SMART Health IT R4 sandbox](https://launch.smarthealthit.org/). The scope is `launch/patient openid fhirUser patient/Patient.read`, so the sandbox asks which patient is signing in and the app can read that Patient resource. The sandbox sends the browser back to `index.html`, and `FHIR.oauth2.ready()` exchanges the authorization code for an access token. [HL7 SMART App Launch](https://hl7.org/fhir/smart-app-launch/app-launch.html)
+`launch.html` starts a standalone launch at the [SMART Health IT R4 sandbox](https://launch.smarthealthit.org/). The scope is `launch/patient openid fhirUser patient/Patient.read patient/Observation.read`, so the sandbox asks which patient is signing in and the app can read that Patient resource and their Observations. After a scope change, sign out and sign in again so the new token includes it. The sandbox sends the browser back to `index.html`, and `FHIR.oauth2.ready()` exchanges the authorization code for an access token. [HL7 SMART App Launch](https://hl7.org/fhir/smart-app-launch/app-launch.html)
