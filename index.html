@@ -1,7 +1,233 @@
 <!doctype html>
 <html lang="en">
 <head>
+  <meta charset="utf-8"><!doctype html>
+<html lang="en">
+<head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Patient record | SMART Patient App</title>
+  <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; line-height: 1.5; }
+    body { margin: 0 auto; max-width: 46rem; padding: 1.25rem; color: #17212b; font-size: 1rem; }
+    h1 { font-size: clamp(1.7rem, 5vw, 2.2rem); line-height: 1.2; }
+    h2 { font-size: 1.25rem; margin-bottom: 0.5rem; }
+    section { margin-top: 1.5rem; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border-bottom: 1px solid #687782; padding: 0.75rem 0.5rem; text-align: left; vertical-align: top; }
+    th { font-weight: 700; }
+    a { color: #064f87; }
+    .status, .error { padding: 0.75rem; border: 1px solid #687782; }
+    .error { border-left: 0.3rem solid #8a1f1f; }
+    [hidden] { display: none !important; }
+    @media (max-width: 30rem) {
+      body { padding: 1rem; }
+      th, td { padding: 0.65rem 0.3rem; overflow-wrap: anywhere; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1 id="page-title">Patient record</h1>
+
+    <section id="signed-out" aria-label="Sign in">
+      <p>Sign in as the patient to view this record.</p>
+      <ul>
+        <li><a href="./launch.html">Sign in</a></li>
+        <li><a href="./health.html">Health check</a></li>
+      </ul>
+    </section>
+
+    <p id="loading" class="status" role="status" aria-live="polite" hidden>Loading patient record…</p>
+    <p id="error" class="error" role="alert" hidden></p>
+
+    <section id="record" hidden aria-labelledby="page-title">
+      <h2>Patient</h2>
+      <p id="identity"></p>
+
+      <section aria-labelledby="results-heading">
+        <h2 id="results-heading">Recent results</h2>
+        <p id="empty-state" hidden>The sandbox patient has no matching observations.</p>
+        <table>
+          <thead>
+            <tr><th scope="col">Result</th><th scope="col">Value</th><th scope="col">Date</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Height</th><td id="height-value">Not recorded</td><td id="height-date">—</td></tr>
+            <tr><th scope="row">Blood pressure</th><td id="blood-pressure-value">Not recorded</td><td id="blood-pressure-date">—</td></tr>
+            <tr><th scope="row">HDL</th><td id="hdl-value">Not recorded</td><td id="hdl-date">—</td></tr>
+            <tr><th scope="row">LDL</th><td id="ldl-value">Not recorded</td><td id="ldl-date">—</td></tr>
+          </tbody>
+        </table>
+      </section>
+      <p><a href="./" id="sign-out">Sign out</a></p>
+    </section>
+  </main>
+
+  <script>
+    var observationCodes = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"];
+
+    // This starts the saved SMART session, reads the signed-in patient's record, and then requests that patient's observations.
+    function startRecord() {
+      document.getElementById("loading").hidden = false;
+      FHIR.oauth2.ready()
+        .then(function (client) {
+          return client.patient.read().then(function (patient) {
+            showPatient(patient);
+            document.getElementById("signed-out").hidden = true;
+            document.getElementById("record").hidden = false;
+            return loadObservations(client, patient.id);
+          });
+        })
+        .then(showObservations)
+        .catch(function () {
+          showError("We couldn't load the patient record. Please sign in again and try once more.");
+        })
+        .then(function () {
+          document.getElementById("loading").hidden = true;
+        });
+    }
+
+    // This requests only the listed R4 Observation codes for the authorized patient's id; the student should see recent matching results.
+    function loadObservations(client, patientId) {
+      var codeQuery = encodeURIComponent(observationCodes.join(","));
+      var request = "Observation?patient=" + encodeURIComponent(patientId) + "&code=" + codeQuery + "&_count=100";
+      return client.request(request).then(function (bundle) {
+        return ((bundle && bundle.entry) || []).map(function (entry) {
+          return entry && entry.resource;
+        }).filter(function (resource) {
+          return resource && resource.resourceType === "Observation";
+        });
+      });
+    }
+
+    // This reads the patient's name, gender, and birthDate, and calculates age when possible; the student should see identity before results.
+    function showPatient(patient) {
+      document.getElementById("page-title").textContent = formatName(patient) + "’s record";
+      document.getElementById("identity").textContent = [
+        formatName(patient),
+        patient.gender || "Gender not recorded",
+        patient.birthDate || "Birth date not recorded",
+        formatAge(patient.birthDate)
+      ].join(" · ");
+    }
+
+    // This reads Observation.code, effectiveDateTime or issued, valueQuantity, and blood-pressure components; the student should see the latest value for each row.
+    function showObservations(resources) {
+      var matching = resources.filter(function (resource) {
+        return observationCodes.some(function (code) { return hasCode(resource, code); });
+      });
+      document.getElementById("empty-state").hidden = matching.length > 0;
+
+      var height = latestForCode(matching, "8302-2");
+      var hdl = latestForCode(matching, "2085-9");
+      var ldl = latestForCode(matching, "13457-7");
+      var bpPanel = latestForCode(matching, "85354-9");
+      var systolic = bpPanel && latestComponent(bpPanel, "8480-6");
+      var diastolic = bpPanel && latestComponent(bpPanel, "8462-4");
+      if (!systolic) systolic = latestForCode(matching, "8480-6");
+      if (!diastolic) diastolic = latestForCode(matching, "8462-4");
+
+      setResult("height", quantityText(height), observationDate(height));
+      setResult("hdl", quantityText(hdl), observationDate(hdl));
+      setResult("ldl", quantityText(ldl), observationDate(ldl));
+      var bpValue = quantityText(systolic) + " / " + quantityText(diastolic);
+      var bpDate = observationDate(bpPanel) || observationDate(systolic) || observationDate(diastolic);
+      setResult("blood-pressure", bpValue, bpDate);
+    }
+
+    // This reads the observation code and date field, returning the most recent matching resource for one requested LOINC code.
+    function latestForCode(resources, code) {
+      return resources.filter(function (resource) { return hasCode(resource, code); }).sort(function (a, b) {
+        return dateValue(b) - dateValue(a);
+      })[0] || null;
+    }
+
+    // This reads a blood-pressure panel's component code and valueQuantity; the student should see its systolic or diastolic reading.
+    function latestComponent(panel, code) {
+      var components = panel && Array.isArray(panel.component) ? panel.component : [];
+      var component = components.filter(function (item) { return hasCode(item, code); })[0];
+      return component ? { valueQuantity: component.valueQuantity, effectiveDateTime: panel.effectiveDateTime, effectivePeriod: panel.effectivePeriod, issued: panel.issued } : null;
+    }
+
+    // This checks code.coding for the requested LOINC code so the page ignores unrelated observations.
+    function hasCode(resource, code) {
+      var codings = resource && resource.code && Array.isArray(resource.code.coding) ? resource.code.coding : [];
+      return codings.some(function (coding) { return coding.code === code; });
+    }
+
+    // This chooses effectiveDateTime, effectivePeriod.start, or issued to compare recency and show the result date.
+    function dateValue(resource) {
+      var date = observationDate(resource);
+      var parsed = date ? Date.parse(date) : 0;
+      return isNaN(parsed) ? 0 : parsed;
+    }
+
+    // This reads valueQuantity.value and its unit; the student should see the number and unit or “Not recorded” when the value is absent.
+    function quantityText(resource) {
+      var quantity = resource && resource.valueQuantity;
+      if (!quantity || quantity.value == null) return "Not recorded";
+      return String(quantity.value) + " " + (quantity.unit || quantity.code || "unit not recorded");
+    }
+
+    // This reads the result's effective date or issued timestamp so the student sees a date when the server supplies one.
+    function observationDate(resource) {
+      if (!resource) return "";
+      var effective = resource.effectiveDateTime || (resource.effectivePeriod && resource.effectivePeriod.start);
+      var date = effective || resource.issued;
+      if (!date) return "";
+      var parsed = new Date(date);
+      return isNaN(parsed.getTime()) ? String(date) : parsed.toLocaleDateString();
+    }
+
+    // This writes one visible result value and date into its labeled table row.
+    function setResult(id, value, date) {
+      document.getElementById(id + "-value").textContent = value;
+      document.getElementById(id + "-date").textContent = date || "—";
+    }
+
+    // This reads the FHIR name list defensively and displays text or given/family parts when available.
+    function formatName(patient) {
+      var names = patient && Array.isArray(patient.name) ? patient.name : [];
+      var name = names.filter(function (item) { return item && item.use === "official"; })[0] || names.filter(Boolean)[0];
+      if (!name) return "Name not recorded";
+      if (name.text) return name.text;
+      var given = Array.isArray(name.given) ? name.given.filter(Boolean).join(" ") : "";
+      return (given + " " + (name.family || "")).trim() || "Name not recorded";
+    }
+
+    // This reads the patient's birthDate and calculates age without assuming month or day were provided.
+    function formatAge(birthDate) {
+      if (!birthDate) return "Age not recorded";
+      var parts = birthDate.split("-");
+      var year = Number(parts[0]);
+      if (!year || isNaN(year)) return "Age not recorded";
+      var month = Number(parts[1] || 1) - 1;
+      var day = Number(parts[2] || 1);
+      var today = new Date();
+      var age = today.getFullYear() - year;
+      if (today.getMonth() < month || (today.getMonth() === month && today.getDate() < day)) age -= 1;
+      return age + " years";
+    }
+
+    // This displays a plain-language message when patient or observation data cannot be loaded.
+    function showError(message) {
+      var error = document.getElementById("error");
+      error.textContent = message;
+      error.hidden = false;
+    }
+
+    document.getElementById("sign-out").addEventListener("click", function (event) {
+      event.preventDefault();
+      sessionStorage.clear();
+      location.href = "./";
+    });
+
+    startRecord();
+  </script>
+</body>
+</html>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>My summary | SMART Patient App</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
