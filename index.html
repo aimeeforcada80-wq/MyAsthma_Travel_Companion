@@ -1,632 +1,282 @@
-<!DOCTYPE html>
-<html lang="en">
+Skip to content
+swhite916
+Smart-App
+Repository navigation
+Code
+Pull requests
+Actions
+Projects
+Security and quality
+Insights
+Settings
+Commit e7af5e1
+samoanGuy7cursoragent
+samoanGuy7
+and
+cursoragent
+committed
+2 weeks ago
+Connect the patient app to the SMART sandbox so sign-in shows the Patient record.
+Co-authored-by: Cursor <cursoragent@cursor.com>
+main
+1 parent 
+0aced60
+ commit 
+e7af5e1
+3 files changed
+
++150
+-38
+Lines changed: 150 additions & 38 deletions
+File tree
+Filter files…
+README.md
+index.html
+launch.html
+Search within code
+ 
+‎README.md‎
++9
+-9
+Lines changed: 9 additions & 9 deletions
+
+
+Original file line number	Diff line number	Diff line change
+@@ -1,31 +1,31 @@
+# SMART Patient App
+
+A build-free teaching scaffold for GitHub Pages. The HTML comments mark the future SMART authorization and callback steps. All pages serve static content.
+A patient-facing SMART on FHIR app for GitHub Pages. The patient opens the app, signs in against the SMART Health IT R4 sandbox, and the app reads their Patient resource.
+
+## Files
+
+| File | Purpose |
+| --- | --- |
+| `index.html` | App home and future OAuth redirect target with a commented `FHIR.oauth2.ready()` stub. |
+| `launch.html` | Future launch entry point with a commented `FHIR.oauth2.authorize()` stub. |
+| `index.html` | App home and OAuth redirect target. Calls `FHIR.oauth2.ready()` and shows name, gender, birth date, and age. |
+| `launch.html` | Patient standalone launch. Calls `FHIR.oauth2.authorize()`. |
+| `health.html` | Static hosting smoke check. |
+| `.nojekyll` | Serves the files as-is on GitHub Pages. |
+| `README.md` | Publishing instructions and the launch comparison. |
+| `README.md` | Publishing instructions and how to sign in. |
+
+## Publish and verify
+
+1. Put these files, including `.nojekyll`, at the root of a GitHub project repository and push them to `main`.
+2. In **Settings → Pages → Build and deployment**, select **Deploy from a branch**, then **main** and **/(root)**. Save.
+3. After deployment, replace the placeholders with the GitHub owner and repository name. Open the app, follow **Health check**, and confirm it displays “OK. Static hosting is working.” Open **Launch stub** and confirm it displays the placeholder page.
+3. After deployment, open `launch.html`. The SMART sandbox asks you to sign in as a patient. After you approve access, the app opens `index.html` and shows that patient's name, gender, birth date, and age.
+
+| Page | Default GitHub Pages URL |
+| --- | --- |
+| App and future OAuth redirect target | `https://<owner>.github.io/<repo>/` |
+| App, after sign-in | `https://<owner>.github.io/<repo>/` |
+| Health check | `https://<owner>.github.io/<repo>/health.html` |
+| Future SMART launch entry point | `https://<owner>.github.io/<repo>/launch.html` |
+| Patient sign-in | `https://<owner>.github.io/<repo>/launch.html` |
+
+These URLs assume a project site with the default domain. A repository named `<owner>.github.io` publishes at `https://<owner>.github.io/`, with the file paths directly under that root. [GitHub Pages setup](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+
+## Patient vs Provider launch
+## Patient sign-in
+
+In the patient-facing standalone example, the patient opens the app directly. The app starts with a configured FHIR server and requests patient context with `launch/patient` during authorization. In the provider-facing EHR example, the clinician opens the app from an existing EHR session. The EHR sends `iss` (the FHIR server URL) and `launch` (an opaque handle), and the app passes the handle back during authorization so the server can supply context such as the active patient or encounter. Standalone and EHR describe where the launch starts. Patient and provider describe who uses the app. [HL7 SMART App Launch](https://hl7.org/fhir/smart-app-launch/app-launch.html)
+`launch.html` starts a standalone launch at the [SMART Health IT R4 sandbox](https://launch.smarthealthit.org/). The scope is `launch/patient openid fhirUser patient/Patient.read`, so the sandbox asks which patient is signing in and the app can read that Patient resource. The sandbox sends the browser back to `index.html`, and `FHIR.oauth2.ready()` exchanges the authorization code for an access token. [HL7 SMART App Launch](https://hl7.org/fhir/smart-app-launch/app-launch.html)
+‎index.html‎
++103
+-13
+Lines changed: 103 additions & 13 deletions
+Original file line number	Diff line number	Diff line change
+@@ -3,22 +3,112 @@
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Patient Health Record</title>
-  <!-- FHIR Client Library Bundle (v3.0.1) -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SMART Patient App</title>
+  <title>My record | SMART Patient App</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <style>
-    /* CSS Reset & Variable Design System */
-    :root {
-      --primary: #2563eb;
-      --primary-hover: #1d4ed8;
-      --text-main: #0f172a;
-      --text-muted: #475569;
-      --bg-page: #f8fafc;
-      --bg-card: #ffffff;
-      --border-color: #e2e8f0;
-      --error-bg: #fef2f2;
-      --error-text: #991b1b;
-      --error-border: #fca5a5;
-      --empty-bg: #f1f5f9;
-      --empty-text: #334155;
-      --radius: 8px;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    body {
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-      background-color: var(--bg-page);
-      color: var(--text-main);
-      line-height: 1.5;
-      padding: 1.5rem 1rem;
-    }
-
-    .container {
-      max-width: 800px;
-      margin: 0 auto;
-    }
-
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 1.5rem;
-      padding-bottom: 1rem;
-      border-bottom: 2px solid var(--border-color);
-      flex-wrap: wrap;
-      gap: 1rem;
-    }
-
-    h1 {
-      font-size: 1.75rem;
-      font-weight: 700;
-      color: var(--text-main);
-    }
-
-    .btn {
-      display: inline-block;
-      padding: 0.5rem 1rem;
-      font-size: 0.875rem;
-      font-weight: 600;
-      color: #ffffff;
-      background-color: var(--primary);
-      border: none;
-      border-radius: var(--radius);
-      cursor: pointer;
-      text-decoration: none;
-      transition: background-color 0.2s ease;
-    }
-
-    .btn:hover, .btn:focus {
-      background-color: var(--primary-hover);
-    }
-
-    .btn-secondary {
-      background-color: #64748b;
-    }
-
-    .btn-secondary:hover, .btn-secondary:focus {
-      background-color: #475569;
-    }
-
-    /* Cards & Sections */
-    .card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-color);
-      border-radius: var(--radius);
-      padding: 1.5rem;
-      margin-bottom: 1.5rem;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-    }
-
-    .card-title {
-      font-size: 1.25rem;
-      font-weight: 600;
-      margin-bottom: 1rem;
-      color: var(--text-main);
-      border-bottom: 1px solid var(--border-color);
-      padding-bottom: 0.5rem;
-    }
-
-    /* Identity Grid */
-    .identity-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-      gap: 1rem;
-    }
-
-    .identity-item {
-      display: flex;
-      flex-direction: column;
-    }
-
-    .identity-label {
-      font-size: 0.875rem;
-      font-weight: 600;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-    }
-
-    .identity-value {
-      font-size: 1.125rem;
-      font-weight: 500;
-      color: var(--text-main);
-      margin-top: 0.25rem;
-    }
-
-    /* Results Table */
-    .results-table {
-      width: 100%;
-      border-collapse: collapse;
-      text-align: left;
-    }
-
-    .results-table th, .results-table td {
-      padding: 0.75rem 1rem;
-      border-bottom: 1px solid var(--border-color);
-    }
-
-    .results-table th {
-      background-color: #f1f5f9;
-      font-weight: 600;
-      color: var(--text-muted);
-      font-size: 0.875rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-    }
-
-    .results-table tr:last-child td {
-      border-bottom: none;
-    }
-
-    .test-name {
-      font-weight: 600;
-      color: var(--text-main);
-    }
-
-    .test-value {
-      font-weight: 500;
-    }
-
-    .test-date {
-      color: var(--text-muted);
-      font-size: 0.875rem;
-    }
-
-    /* Status Messages & States */
-    .status-box {
-      padding: 1rem;
-      border-radius: var(--radius);
-      margin-bottom: 1rem;
-    }
-
-    .loading-box {
-      background-color: #eff6ff;
-      border: 1px solid #bfdbfe;
-      color: #1e40af;
-      font-weight: 500;
-    }
-
-    .error-box {
-      background-color: var(--error-bg);
-      border: 1px solid var(--error-border);
-      color: var(--error-text);
-      font-weight: 500;
-    }
-
-    .empty-box {
-      background-color: var(--empty-bg);
-      border: 1px solid var(--border-color);
-      color: var(--empty-text);
-      font-weight: 500;
-      text-align: center;
-      padding: 1.5rem;
-    }
-
-    /* Navigation / Links for Signed-out View */
-    .nav-links {
-      display: flex;
-      gap: 1rem;
-      margin-top: 1rem;
-    }
-
-    .nav-links a {
-      color: var(--primary);
-      text-decoration: underline;
-      font-weight: 500;
-    }
+    body { font-family: system-ui, sans-serif; margin: 2rem; max-width: 40rem; line-height: 1.4; }
+    dt { margin-top: 0.8rem; font-weight: 600; }
+    dd { margin: 0.15rem 0 0; }
+    .error { color: #8a1f1f; }
   </style>
 </head>
 <body>
-  <div class="container">
-    
-    <!-- Signed Out View -->
-    <div id="signed-out-view" style="display: none;">
-      <header>
-        <h1>Patient Health Record</h1>
-      </header>
-      <div class="card">
-        <h2 class="card-title">Welcome to Patient Portal</h2>
-        <p>Please sign in through your health provider to access your medical records.</p>
-        <div class="nav-links">
-          <a href="launch.html" class="btn" id="link-launch">Sign In with EHR Provider</a>
-          <a href="launch.html?standalone=1" id="link-healthcheck">Health-Check / Re-authorize</a>
-        </div>
-      </div>
-    </div>
-
-    <!-- Main Authorized Patient Record View -->
-    <main id="patient-app-view" style="display: none;">
-      <header>
-        <h1 id="page-patient-title">Patient Record</h1>
-        <button id="btn-signout" class="btn btn-secondary">Sign Out</button>
-      </header>
-
-      <!-- Global Loading Indicator -->
-      <div id="loading-indicator" class="status-box loading-box" aria-live="polite">
-        Loading patient record and clinical observations...
-      </div>
-
-      <!-- Global Error Indicator -->
-      <div id="global-error" class="status-box error-box" style="display: none;" role="alert"></div>
-
-      <!-- Patient Identity Section -->
-      <section id="identity-section" class="card" style="display: none;">
-        <h2 class="card-title">Patient Identity</h2>
-        <div class="identity-grid">
-          <div class="identity-item">
-            <span class="identity-label">Name</span>
-            <span id="patient-name" class="identity-value">--</span>
-          </div>
-          <div class="identity-item">
-            <span class="identity-label">Gender</span>
-            <span id="patient-gender" class="identity-value">--</span>
-          </div>
-          <div class="identity-item">
-            <span class="identity-label">Birth Date</span>
-            <span id="patient-birthdate" class="identity-value">--</span>
-          </div>
-          <div class="identity-item">
-            <span class="identity-label">Age</span>
-            <span id="patient-age" class="identity-value">--</span>
-          </div>
-        </div>
-      </section>
-
-      <!-- Recent Results Section -->
-      <section id="results-section" class="card" style="display: none;">
-        <h2 class="card-title">Recent Results</h2>
-        
-        <!-- Error message specific to observations fetch failure -->
-        <div id="observation-error" class="status-box error-box" style="display: none;" role="alert"></div>
-
-        <!-- Empty state message when patient has no observations -->
-        <div id="observation-empty-state" class="status-box empty-box" style="display: none;">
-          The sandbox patient has no matching observations.
-        </div>
-
-        <!-- Table displaying observations -->
-        <table id="observation-table" class="results-table" aria-label="Recent clinical observation results">
-          <thead>
-            <tr>
-              <th scope="col">Test Name</th>
-              <th scope="col">Result</th>
-              <th scope="col">Date</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td class="test-name">Height</td>
-              <td id="res-height-val" class="test-value">--</td>
-              <td id="res-height-date" class="test-date">--</td>
-            </tr>
-            <tr>
-              <td class="test-name">Blood pressure</td>
-              <td id="res-bp-val" class="test-value">--</td>
-              <td id="res-bp-date" class="test-date">--</td>
-            </tr>
-            <tr>
-              <td class="test-name">HDL</td>
-              <td id="res-hdl-val" class="test-value">--</td>
-              <td id="res-hdl-date" class="test-date">--</td>
-            </tr>
-            <tr>
-              <td class="test-name">LDL</td>
-              <td id="res-ldl-val" class="test-value">--</td>
-              <td id="res-ldl-date" class="test-date">--</td>
-            </tr>
-          </tbody>
-        </table>
-      </section>
-
-    </main>
-
-  </div>
-
+  <main>
+    <h1>SMART Patient App</h1>
+    <p>Static teaching scaffold. SMART authorization is pending implementation.</p>
+    <ul>
+      <li><a href="./health.html">Health check</a></li>
+      <li><a href="./launch.html">Launch stub</a></li>
+    </ul>
+    <!--
+      Future OAuth redirect target. After loading the SMART client library,
+      resume authorization and obtain the authorized client:
+      FHIR.oauth2.ready().then(showApp).catch(showAuthorizationError);
+      Implement both handlers before enabling this callback.
+    -->
+    <h1>My record</h1>
+    <section id="signed-out">
+      <p>Sign in as the patient to see your record from the SMART sandbox.</p>
+      <ul>
+        <li><a href="./launch.html">Sign in</a></li>
+        <li><a href="./health.html">Health check</a></li>
+      </ul>
+    </section>
+    <section id="record" hidden>
+      <dl>
+        <dt>Name</dt>
+        <dd id="name"></dd>
+        <dt>Gender</dt>
+        <dd id="gender"></dd>
+        <dt>Birth date</dt>
+        <dd id="birth-date"></dd>
+        <dt>Age</dt>
+        <dd id="age"></dd>
+      </dl>
+      <p><a href="./" id="sign-out">Sign out</a></p>
+    </section>
+    <p id="error" class="error" hidden></p>
+  </main>
   <script>
-    // =========================================================================
-    // Plain-Language Commented Functions for SMART on FHIR Observation App
-    // =========================================================================
-
-    /**
-     * getPatientName
-     * Requests: Inspects the Patient resource 'name' array defensively.
-     * Reads field: patient.name[].given, patient.name[].family, patient.name[].text
-     * Student sees: The patient's full name (e.g. "Jane Doe") or "Unknown Patient" if missing.
-     */
-    function getPatientName(patient) {
-      if (!patient || !Array.isArray(patient.name) || patient.name.length === 0) {
-        return "Unknown Patient";
-      }
-      // Prefer official name if specified, otherwise pick first name object in array
-      const officialName = patient.name.find(n => n.use === 'official') || patient.name[0];
-      if (!officialName) return "Unknown Patient";
-
-      if (officialName.text) {
-        return officialName.text;
-      }
-
-      const given = Array.isArray(officialName.given) ? officialName.given.join(" ") : "";
-      const family = officialName.family || "";
-      const fullName = `${given} ${family}`.trim();
-      return fullName || "Unknown Patient";
-    }
-
-    /**
-     * calculateAge
-     * Requests: Parses the birthDate string from the Patient resource.
-     * Reads field: patient.birthDate
-     * Student sees: The calculated patient age in years (e.g. "45 years") or "Not recorded".
-     */
-    function calculateAge(birthDate) {
-      if (!birthDate) return "Not recorded";
-      const dob = new Date(birthDate);
-      if (isNaN(dob.getTime())) return "Not recorded";
-      const today = new Date();
-      let age = today.getFullYear() - dob.getFullYear();
-      const monthDiff = today.getMonth() - dob.getMonth();
-      if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < dob.getDate())) {
-        age--;
-      }
-      return age >= 0 ? `${age} years` : "Not recorded";
-    }
-
-    /**
-     * formatDate
-     * Requests: Converts an ISO FHIR date/dateTime string into a localized format.
-     * Reads field: effectiveDateTime or issued date strings.
-     * Student sees: Human-readable date string (e.g. "May 15, 2023") or "No date".
-     */
-    function formatDate(dateStr) {
-      if (!dateStr) return "No date";
-      const d = new Date(dateStr);
-      if (isNaN(d.getTime())) return dateStr;
-      return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
-    }
-
-    /**
-     * hasMatchingCode
-     * Requests: Checks if a FHIR Observation resource contains a specific LOINC code.
-     * Reads field: observation.code.coding[].code
-     * Student sees: True if the observation matches the target LOINC code.
-     */
-    function hasMatchingCode(obs, targetCode) {
-      if (!obs || !obs.code || !Array.isArray(obs.code.coding)) return false;
-      return obs.code.coding.some(c => c.code === targetCode);
-    }
-
-    /**
-     * getObsDateTimestamp
-     * Requests: Reads effective date or issued timestamp from an Observation resource.
-     * Reads field: observation.effectiveDateTime, observation.effectivePeriod.start, or observation.issued
-     * Student sees: A numeric timestamp used for sorting observations chronologically.
-     */
-    function getObsDateTimestamp(obs) {
-      if (!obs) return 0;
-      const dateStr = obs.effectiveDateTime || (obs.effectivePeriod && obs.effectivePeriod.start) || obs.issued;
-      return dateStr ? new Date(dateStr).getTime() : 0;
-    }
-
-    /**
-     * parseSingleObservation
-     * Requests: Filters observations for a given LOINC code (Height, HDL, or LDL) and picks the most recent result.
-     * Reads field: observation.valueQuantity.value, observation.valueQuantity.unit, and date fields.
-     * Student sees: An object containing formatted result string (e.g. "175 cm") and date, or "Not recorded".
-     */
-    function parseSingleObservation(observations, targetCode) {
-      const matching = observations.filter(obs => hasMatchingCode(obs, targetCode));
-      if (matching.length === 0) {
-        return { valueDisplay: "Not recorded", dateDisplay: "No date", found: false };
-      }
-      // Sort newest first
-      matching.sort((a, b) => getObsDateTimestamp(b) - getObsDateTimestamp(a));
-      const mostRecent = matching[0];
-
-      const q = mostRecent.valueQuantity;
-      if (!q || q.value === undefined || q.value === null) {
-        return {
-          valueDisplay: "Not recorded",
-          dateDisplay: formatDate(mostRecent.effectiveDateTime || mostRecent.issued),
-          found: true
-        };
-      }
-
-      const val = q.value;
-      const unit = q.unit || q.code || "";
-      const valueDisplay = unit ? `${val} ${unit}` : `${val}`;
-      const dateDisplay = formatDate(mostRecent.effectiveDateTime || mostRecent.issued);
-
-      return { valueDisplay, dateDisplay, found: true };
-    }
-
-    /**
-     * parseBloodPressureObservation
-     * Requests: Looks for a Blood Pressure panel (LOINC 85354-9) or separate Systolic (8480-6) and Diastolic (8462-4) observations.
-     * Reads field: Panel observation.component[].valueQuantity or separate Systolic/Diastolic valueQuantity fields.
-     * Student sees: Combined blood pressure reading (e.g. "120/80 mmHg") and effective date, or "Not recorded".
-     */
-    function parseBloodPressureObservation(observations) {
-      // 1. Prefer Blood Pressure Panel (LOINC 85354-9 or 55284-4)
-      const panels = observations.filter(obs => hasMatchingCode(obs, "85354-9") || hasMatchingCode(obs, "55284-4"));
-      if (panels.length > 0) {
-        panels.sort((a, b) => getObsDateTimestamp(b) - getObsDateTimestamp(a));
-        const panel = panels[0];
-        if (Array.isArray(panel.component)) {
-          let systolicVal = null;
-          let diastolicVal = null;
-          let unit = "";
-
-          panel.component.forEach(comp => {
-            if (comp.code && Array.isArray(comp.code.coding)) {
-              if (comp.code.coding.some(c => c.code === "8480-6")) {
-                if (comp.valueQuantity && comp.valueQuantity.value !== undefined) {
-                  systolicVal = comp.valueQuantity.value;
-                  unit = comp.valueQuantity.unit || comp.valueQuantity.code || unit;
-                }
-              }
-              if (comp.code.coding.some(c => c.code === "8462-4")) {
-                if (comp.valueQuantity && comp.valueQuantity.value !== undefined) {
-                  diastolicVal = comp.valueQuantity.value;
-                  unit = comp.valueQuantity.unit || comp.valueQuantity.code || unit;
-                }
-              }
-            }
-          });
-
-          if (systolicVal !== null && diastolicVal !== null) {
-            const unitStr = unit ? ` ${unit}` : "";
-            return {
-              valueDisplay: `${systolicVal}/${diastolicVal}${unitStr}`,
-              dateDisplay: formatDate(panel.effectiveDateTime || panel.issued),
-              found: true
-            };
-          }
-        }
-      }
-
-      // 2. Fallback: Search for separate Systolic (8480-6) and Diastolic (8462-4) observations
-      const sysObs = observations.filter(obs => hasMatchingCode(obs, "8480-6")).sort((a, b) => getObsDateTimestamp(b) - getObsDateTimestamp(a));
-      const diaObs = observations.filter(obs => hasMatchingCode(obs, "8462-4")).sort((a, b) => getObsDateTimestamp(b) - getObsDateTimestamp(a));
-
-      if (sysObs.length > 0 && diaObs.length > 0) {
-        const sys = sysObs[0];
-        const dia = diaObs[0];
-        const sysVal = sys.valueQuantity ? sys.valueQuantity.value : null;
-        const diaVal = dia.valueQuantity ? dia.valueQuantity.value : null;
-        const unit = (sys.valueQuantity && (sys.valueQuantity.unit || sys.valueQuantity.code)) || "mmHg";
-
-        if (sysVal !== null && diaVal !== null) {
-          const latestDate = Math.max(getObsDateTimestamp(sys), getObsDateTimestamp(dia));
-          return {
-            valueDisplay: `${sysVal}/${diaVal} ${unit}`,
-            dateDisplay: formatDate(latestDate > 0 ? new Date(latestDate).toISOString() : null),
-            found: true
-          };
-        }
-      }
-
-      return { valueDisplay: "Not recorded", dateDisplay: "No date", found: false };
-    }
-
-    /**
-     * fetchPatientObservations
-     * Requests: Query FHIR Observation endpoint for patient ID and requested LOINC codes.
-     * Reads field: Bundle 'entry' containing Observation resources matching Height, BP, HDL, and LDL.
-     * Student sees: Array of Observation resources returned from FHIR server.
-     */
-    function fetchPatientObservations(client) {
-      const patientId = client.patient.id;
-      // Target LOINC codes: Height (8302-2), BP panel (85354-9), Systolic (8480-6), Diastolic (8462-4), HDL (2085-9), LDL (13457-7)
-      const codes = "8302-2,85354-9,8480-6,8462-4,2085-9,13457-7";
-
-      return client.request(`Observation?patient=${encodeURIComponent(patientId)}&code=${codes}&_sort=-date`)
-        .then(bundle => {
-          if (!bundle) return [];
-          if (Array.isArray(bundle)) return bundle;
-          if (bundle.entry && Array.isArray(bundle.entry)) {
-            return bundle.entry.map(e => e.resource).filter(r => r && r.resourceType === "Observation");
-          }
-          return [];
-        });
-    }
-
-    // =========================================================================
-    // Main OAuth2 Ready Application Initialization
-    // =========================================================================
-
-    const signedOutView = document.getElementById("signed-out-view");
-    const mainAppView = document.getElementById("patient-app-view");
-    const loadingIndicator = document.getElementById("loading-indicator");
-    const globalError = document.getElementById("global-error");
-    const identitySection = document.getElementById("identity-section");
-    const resultsSection = document.getElementById("results-section");
-
-    // Initialize SMART on FHIR Client
+    var params = new URLSearchParams(location.search);
+    var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
+    // ready() finishes the redirect: it trades the code for a token and
+    // restores that session on later visits. It rejects when nobody is signed in.
     FHIR.oauth2.ready()
-      .then(client => {
-        // Show main view
-        signedOutView.style.display = "none";
-        mainAppView.style.display = "block";
-
-        // Setup Sign Out button action
-        document.getElementById("btn-signout").addEventListener("click", () => {
-          sessionStorage.clear();
-          localStorage.clear();
-          window.location.href = "launch.html";
-        });
-
-        // 1. Fetch Authorized Patient Identity Resource
-        client.patient.read()
-          .then(patient => {
-            const formattedName = getPatientName(patient);
-            
-            // Render Patient Header & Identity
-            document.title = `${formattedName} - Patient Health Record`;
-            document.getElementById("page-patient-title").textContent = `${formattedName}'s Record`;
-            document.getElementById("patient-name").textContent = formattedName;
-            document.getElementById("patient-gender").textContent = patient.gender ? (patient.gender.charAt(0).toUpperCase() + patient.gender.slice(1)) : "Not recorded";
-            document.getElementById("patient-birthdate").textContent = patient.birthDate || "Not recorded";
-            document.getElementById("patient-age").textContent = calculateAge(patient.birthDate);
-
-            // Display Identity Section
-            identitySection.style.display = "block";
-
-            // 2. Fetch Patient Observation Resources
-            return fetchPatientObservations(client)
-              .then(observations => {
-                loadingIndicator.style.display = "none";
-                resultsSection.style.display = "block";
-
-                const heightData = parseSingleObservation(observations, "8302-2");
-                const bpData = parseBloodPressureObservation(observations);
-                const hdlData = parseSingleObservation(observations, "2085-9");
-                const ldlData = parseSingleObservation(observations, "13457-7");
-
-                const totalFound = (heightData.found ? 1 : 0) + (bpData.found ? 1 : 0) + (hdlData.found ? 1 : 0) + (ldlData.found ? 1 : 0);
-
-                if (observations.length === 0 || totalFound === 0) {
-                  // Show empty state message when sandbox patient has no matching observations
-                  document.getElementById("observation-empty-state").style.display = "block";
-                }
-
-                // Populate UI Table Rows
-                document.getElementById("res-height-val").textContent = heightData.valueDisplay;
-                document.getElementById("res-height-date").textContent = heightData.dateDisplay;
-
-                document.getElementById("res-bp-val").textContent = bpData.valueDisplay;
-                document.getElementById("res-bp-date").textContent = bpData.dateDisplay;
-
-                document.getElementById("res-hdl-val").textContent = hdlData.valueDisplay;
-                document.getElementById("res-hdl-date").textContent = hdlData.dateDisplay;
-
-                document.getElementById("res-ldl-val").textContent = ldlData.valueDisplay;
-                document.getElementById("res-ldl-date").textContent = ldlData.dateDisplay;
-              })
-              .catch(obsError => {
-                // If observation fetch fails, display plain-language error while preserving patient identity!
-                loadingIndicator.style.display = "none";
-                resultsSection.style.display = "block";
-                const obsErrDiv = document.getElementById("observation-error");
-                obsErrDiv.style.display = "block";
-                obsErrDiv.textContent = `Unable to load recent observation results: ${obsError.message || "Observation search failed"}`;
-                
-                // Still show table shell with 'Not recorded' fallbacks
-                document.getElementById("res-height-val").textContent = "Not recorded";
-                document.getElementById("res-bp-val").textContent = "Not recorded";
-                document.getElementById("res-hdl-val").textContent = "Not recorded";
-                document.getElementById("res-ldl-val").textContent = "Not recorded";
-              });
-          })
-          .catch(patientError => {
-            loadingIndicator.style.display = "none";
-            globalError.style.display = "block";
-            globalError.textContent = `Unable to load patient record identity: ${patientError.message || "Patient read failed"}. Please sign in again.`;
-          });
+      .then(function (client) {
+        return client.patient.read();
       })
-      .catch(authError => {
-        // Not authorized or launched directly -> Show signed-out view
-        loadingIndicator.style.display = "none";
-        signedOutView.style.display = "block";
-        mainAppView.style.display = "none";
+      .then(showPatient)
+      .catch(function (error) {
+        if (cameBackFromAuth) {
+          showError(error);
+        }
       });
+    document.getElementById("sign-out").addEventListener("click", function (event) {
+      event.preventDefault();
+      sessionStorage.clear();
+      location.href = "./";
+    });
+    function showPatient(patient) {
+      document.getElementById("signed-out").hidden = true;
+      document.getElementById("record").hidden = false;
+      document.getElementById("name").textContent = formatName(patient);
+      document.getElementById("gender").textContent = patient.gender || "Not recorded";
+      document.getElementById("birth-date").textContent = patient.birthDate || "Not recorded";
+      document.getElementById("age").textContent = formatAge(patient.birthDate);
+    }
+    function showError(error) {
+      var node = document.getElementById("error");
+      node.hidden = false;
+      node.textContent = error && error.message ? error.message : String(error);
+    }
+    // FHIR Patient.name is a list. Prefer the official name, then the first one.
+    // given and family are optional, so don't read them without checking.
+    function formatName(patient) {
+      var names = Array.isArray(patient.name) ? patient.name : [];
+      var name = names.filter(function (item) { return item.use === "official"; })[0] || names[0];
+      if (!name) {
+        return "Name not recorded";
+      }
+      if (name.text) {
+        return name.text;
+      }
+      var given = Array.isArray(name.given) ? name.given.join(" ") : "";
+      var family = name.family || "";
+      return (given + " " + family).trim() || "Name not recorded";
+    }
+    function formatAge(birthDate) {
+      if (!birthDate) {
+        return "Not recorded";
+      }
+      var parts = birthDate.split("-");
+      var year = Number(parts[0]);
+      var month = Number(parts[1] || 1) - 1;
+      var day = Number(parts[2] || 1);
+      var today = new Date();
+      var age = today.getFullYear() - year;
+      if (today.getMonth() < month || (today.getMonth() === month && today.getDate() < day)) {
+        age -= 1;
+      }
+      return age + " years";
+    }
   </script>
 </body>
 </html>
+‎launch.html‎
++38
+-16
+Lines changed: 38 additions & 16 deletions
+Original file line number	Diff line number	Diff line change
+@@ -3,25 +3,47 @@
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Launch | SMART Patient App</title>
+  <title>Sign in | SMART Patient App</title>
+  <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Launch Stub</h1>
+    <p>This page marks the entry point for future SMART authorization.</p>
+    <p><a href="./">Back to the app</a></p>
+    <!--
+      After loading the SMART client library and registering a public client,
+      start authorization with the settings for the selected launch mode:
+      FHIR.oauth2.authorize({
+        clientId: "REGISTERED_PUBLIC_CLIENT_ID",
+        redirectUri: new URL("./", location.href).href,
+        scope: "launch/patient"
+      });
+      Standalone: configure the FHIR server and request patient context.
+      EHR launch: use the incoming iss and launch parameters and the launch scope.
+      Add the specific resource permissions required by the eventual app.
+    -->
+    <h1>Starting patient sign-in…</h1>
+    <p>You are leaving this page for the SMART sandbox. Sign in there as the patient, then the sandbox sends you back here.</p>
+    <p id="error"></p>
+  </main>
+  <script>
+    // Patient standalone against the SMART Health IT R4 sandbox.
+    // The sandbox reads the "/sim/..." segment and shows a patient login
+    // because the launch type is patient-standalone (the 3 below).
+    // A different iss on the query string wins, so the SMART Launcher can
+    // still start this same page.
+    var launchOptions = [
+      3, "", "", "AUTO",
+      0, 0, 0,
+      "", "", "", "", "", "", "",
+      0, 1, ""
+    ];
+    var sandboxIss = "https://launch.smarthealthit.org/v/r4/sim/"
+      + btoa(JSON.stringify(launchOptions)).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_")
+      + "/fhir";
+    // authorize() redirects the browser. Code after it does not run
+    // unless the sandbox cannot be reached.
+    FHIR.oauth2.authorize({
+      // Public client. The sandbox does not require a registered secret.
+      clientId: "my_web_app",
+      // launch/patient asks the sandbox to pick the patient during sign-in.
+      scope: "launch/patient openid fhirUser patient/Patient.read",
+      // Must be this app's index.html. fhir-client turns the relative URL
+      // into the full GitHub Pages URL before sending it.
+      redirectUri: "index.html",
+      iss: sandboxIss
+    }).catch(function (error) {
+      document.querySelector("h1").textContent = "Could not start sign-in";
+      document.getElementById("error").textContent = error.message || String(error);
+    });
+  </script>
+</body>
+</html>
+0 commit comments
+Comments
+0
+ (0)
+Comment
+You're not receiving notifications from this thread.
+
+
