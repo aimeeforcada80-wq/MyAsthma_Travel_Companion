@@ -3,24 +3,50 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My summary | SMART Patient App</title>
+  <title>My Asthma Travel Companion | SMART Patient App</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
-    body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 40rem; line-height: 1.45; padding: 0 1rem; }
-    section { margin-top: 1.5rem; }
-    h2 { font-size: 1.1rem; margin-bottom: 0.3rem; }
+    :root {
+      color-scheme: light;
+      font-family: system-ui, sans-serif;
+      color: #183044;
+      background: #E6F5F4;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; line-height: 1.5; padding: 2rem 1rem; }
+    main { max-width: 70rem; margin: 0 auto; }
+    h1 { margin: 0 0 1.25rem; font-size: clamp(1.8rem, 4vw, 2.5rem); }
+    .app-banner { display: flex; align-items: center; justify-content: flex-start; min-height: 11rem; margin: 0 0 1.25rem; padding: 1rem 1.25rem; border-radius: 0.75rem; background: #00A499; }
+    .brand-plate { display: flex; align-items: center; width: 75%; min-height: 9rem; padding: 1rem 1.25rem; border-radius: 0.6rem; background: #fff; }
+    .brand-logo { display: block; width: min(100%, 24rem); height: auto; }
+    h2 { margin: 0 0 0.6rem; font-size: 1.05rem; }
+    section { margin-top: 1rem; }
     ul { margin: 0.2rem 0 0; padding-left: 1.2rem; }
     button, textarea { font: inherit; }
+    button { padding: 0.65rem 1rem; border: 0; border-radius: 0.45rem; background: #00A499; color: #fff; cursor: pointer; }
+    button:hover { background: #007F78; }
     textarea { width: 100%; min-height: 6rem; }
     .error { color: #8a1f1f; }
-    .muted { color: #444; }
+    .muted { color: #4c6070; }
+    .summary-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    .card { margin: 0; padding: 1rem 1.1rem; border: 1px solid #d9e3ea; border-radius: 0.75rem; background: #fff; box-shadow: 0 2px 8px rgb(24 48 68 / 5%); }
+    .patient-card { background: #D4D7D9; border-color: #BFC5C9; }
+    .share-card { grid-column: 1 / -1; }
+    #identity { margin: 0; color: #183044; font-size: clamp(1.2rem, 2.5vw, 1.45rem); font-weight: 700; line-height: 1.5; }
     #qr { display: none; margin-top: 0.75rem; }
+    @media (max-width: 640px) {
+      body { padding: 1.25rem 0.85rem; }
+      .brand-plate { width: 100%; min-height: 7.5rem; padding: 0.75rem; }
+      .brand-logo { width: min(100%, 22rem); }
+      .summary-grid { grid-template-columns: 1fr; }
+      .share-card { grid-column: auto; }
+    }
   </style>
 </head>
 <body>
   <main>
-    <h1>My summary</h1>
+    <header class="app-banner"><div class="brand-plate"><img class="brand-logo" src="./logo.svg" alt="My Asthma Travel Companion — Breathe easy. Travel ready."></div></header>
 
     <section id="signed-out">
       <p>Sign in as the patient. This app builds an International Patient Summary from your sandbox record, then a SMART Health Link you can scan.</p>
@@ -31,28 +57,41 @@
     </section>
 
     <section id="record" hidden>
-      <h2>Patient</h2>
-      <p id="identity"></p>
-
-      <h2>Problems</h2>
-      <ul id="problems"></ul>
-      <h2>Allergies</h2>
-      <ul id="allergies"></ul>
-      <h2>Medications</h2>
-      <ul id="medications"></ul>
-      <h2>Immunizations</h2>
-      <ul id="immunizations"></ul>
-      <h2>Results</h2>
-      <ul id="results"></ul>
-
-      <section>
-        <h2>SMART Health Link</h2>
-        <p class="muted">Creates a SMART Health Link and hosts the encrypted summary on the public SHL demo server so you can scan right away.</p>
-        <p><button id="share" type="button">Create health link</button></p>
-        <p id="share-status" class="muted"></p>
-        <textarea id="share-link" hidden readonly></textarea>
-        <p id="qr" aria-label="QR code for the SMART Health Link"></p>
+      <section class="card patient-card" aria-labelledby="patient-heading">
+        <h2 id="patient-heading">Patient</h2>
+        <p id="identity"></p>
       </section>
+
+      <div class="summary-grid">
+        <section class="card" aria-labelledby="problems-heading">
+          <h2 id="problems-heading">Problems</h2>
+          <ul id="problems"></ul>
+        </section>
+        <section class="card" aria-labelledby="allergies-heading">
+          <h2 id="allergies-heading">Allergies</h2>
+          <ul id="allergies"></ul>
+        </section>
+        <section class="card" aria-labelledby="medications-heading">
+          <h2 id="medications-heading">Medications</h2>
+          <ul id="medications"></ul>
+        </section>
+        <section class="card" aria-labelledby="immunizations-heading">
+          <h2 id="immunizations-heading">Immunizations</h2>
+          <ul id="immunizations"></ul>
+        </section>
+        <section class="card" aria-labelledby="results-heading">
+          <h2 id="results-heading">Results</h2>
+          <ul id="results"></ul>
+        </section>
+        <section class="card share-card" aria-labelledby="share-heading">
+          <h2 id="share-heading">SMART Health Link</h2>
+          <p class="muted">Creates a SMART Health Link and hosts the encrypted summary on the public SHL demo server so you can scan right away.</p>
+          <p><button id="share" type="button">Create health link</button></p>
+          <p id="share-status" class="muted"></p>
+          <textarea id="share-link" hidden readonly></textarea>
+          <p id="qr" aria-label="QR code for the SMART Health Link"></p>
+        </section>
+      </div>
 
       <p><a href="./" id="sign-out">Sign out</a></p>
     </section>
@@ -121,8 +160,8 @@
       var patient = data.patient;
       document.getElementById("identity").textContent = [
         formatName(patient),
-        patient.gender || "gender not recorded",
-        patient.birthDate || "birth date not recorded",
+        formatGender(patient.gender),
+        formatDateUS(patient.birthDate),
         formatAge(patient.birthDate)
       ].join(" · ");
       fillList("problems", data.problems, function (item) { return codeText(item.code); });
@@ -294,6 +333,19 @@
       return (given + " " + (name.family || "")).trim() || "Name not recorded";
     }
 
+    function formatGender(gender) {
+      if (!gender) return "Gender not recorded";
+      return gender.charAt(0).toUpperCase() + gender.slice(1);
+    }
+
+    function formatDateUS(birthDate) {
+      if (!birthDate) return "Birth date not recorded";
+      var parts = birthDate.split("-");
+      if (parts.length === 3) return parts[1] + "/" + parts[2] + "/" + parts[0];
+      if (parts.length === 2) return parts[1] + "/" + parts[0];
+      return birthDate;
+    }
+
     function formatAge(birthDate) {
       if (!birthDate) return "age not recorded";
       var parts = birthDate.split("-");
@@ -321,3 +373,20 @@
   </script>
 </body>
 </html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
