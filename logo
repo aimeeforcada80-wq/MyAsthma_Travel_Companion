@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 220" role="img" aria-labelledby="title desc">
+  <title id="title">My Asthma Travel Companion</title>
+  <desc id="desc">A refined front-view torso line drawing with lungs, encircled by a small airplane.</desc>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Natural shoulder, chest, and waist silhouette -->
+    <path d="M91 25v15c0 8-4 13-12 16-7 3-14 5-21 8-15 7-24 18-28 35-4 16-7 35-7 54 0 12 6 19 17 19h140c11 0 17-7 17-19 0-19-3-38-7-54-4-17-13-28-28-35-7-3-14-5-21-8-8-3-12-8-12-16V25"
+      stroke="#183044" stroke-width="5.5"/>
+    <!-- Clavicles and sternum -->
+    <path d="M91 54c-8 1-17 4-26 9-5 3-9 7-12 12M129 54c8 1 17 4 26 9 5 3 9 7 12 12"
+      stroke="#183044" stroke-width="3.5" opacity=".78"/>
+    <path d="M110 58v21" stroke="#183044" stroke-width="3" opacity=".55"/>
+    <!-- Airway and bronchi -->
+    <path d="M110 63v25m0 0-17 15m17-15 17 15" stroke="#00A499" stroke-width="4.5"/>
+    <!-- Anatomical lungs: three lobes on the patient's right, two on the left -->
+    <path d="M105 91c-8-3-16 1-22 9-7 10-10 24-9 39 1 13 5 23 12 28 6 4 12 2 17-5 5-8 7-19 7-32v-27"
+      fill="#E6F5F4" stroke="#00A499" stroke-width="4.5"/>
+    <path d="M115 94c8-5 17-3 24 5 8 9 12 23 11 37-1 13-5 23-12 29-5 4-11 2-15-4-5-7-7-16-8-25-1-5 2-9 9-12-6-1-9-3-9-8z"
+      fill="#E6F5F4" stroke="#00A499" stroke-width="4.5"/>
+    <!-- Lobar fissures -->
+    <path d="M78 119c9-4 20-3 30 2m-27 28c7-8 16-13 28-15"
+      stroke="#00A499" stroke-width="2.5" opacity=".62"/>
+    <path d="M119 139c7-7 17-11 28-12"
+      stroke="#00A499" stroke-width="2.5" opacity=".62"/>
+    <!-- Circular flight path -->
+    <circle cx="110" cy="115" r="61" stroke="#00A499" stroke-width="2.5" stroke-dasharray="3 8" opacity=".72"/>
+    <!-- Airplane -->
+    <g transform="translate(153 61) rotate(42)" fill="#00A499" stroke="#fff" stroke-width="1.5">
+      <path d="M0-15 4-3 15 4 14 8 4 5 3 13 7 16 7 19 0 17-7 19-7 16-3 13-4 5-14 8-15 4-4-3Z"/>
+    </g>
+  </g>
+  <text x="225" y="96" fill="#183044" font-family="system-ui,-apple-system,'Segoe UI',sans-serif" font-size="31" font-weight="700">My Asthma</text>
+  <text x="225" y="137" fill="#00A499" font-family="system-ui,-apple-system,'Segoe UI',sans-serif" font-size="31" font-weight="700">Travel Companion</text>
+  <text x="227" y="166" fill="#4c6070" font-family="system-ui,-apple-system,'Segoe UI',sans-serif" font-size="14" letter-spacing="1.2">BREATHE EASY. TRAVEL READY.</text>
+</svg>
+
+
