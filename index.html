@@ -80,14 +80,23 @@
         <li><a href="./health.html">Health check</a></li>
       </ul>
     </section>
-
+<section id="record" hidden>
     <section class="card ips-card" aria-labelledby="ips-heading">
   <div class="ips-header">
     <div>
       <h2 id="ips-heading">International Patient Summary</h2>
       <p>Emergency information first · Full health details below</p>
     </div>
-    <button id="share" type="button">Create health link</button>
+    <aside class="ips-share" aria-labelledby="share-heading">
+  <h2 id="share-heading">SMART Health Link</h2>
+  <p class="muted">
+    Create a link and QR code to share your encrypted summary.
+  </p>
+  <button id="share" type="button">Create health link</button>
+  <p id="share-status" class="muted"></p>
+  <textarea id="share-link" hidden readonly></textarea>
+  <p id="qr" aria-label="QR code for the SMART Health Link"></p>
+</aside>
   </div>
 
   <p id="identity"></p>
@@ -110,7 +119,7 @@
 
       <div class="summary-grid">
         <section class="card" aria-labelledby="problems-heading">
-          <h2 id="problems-heading">Problems</h2>
+          <h2 id="problems-heading">Conditions and Severity</h2>
           <ul id="problems"></ul>
         </section>
         <section class="card" aria-labelledby="allergies-heading">
@@ -129,13 +138,7 @@
           <h2 id="results-heading">Results</h2>
           <ul id="results"></ul>
         </section>
-        <section class="card share-card" aria-labelledby="share-heading">
-          <h2 id="share-heading">SMART Health Link</h2>
-          <p class="muted">Creates a SMART Health Link and hosts the encrypted summary on the public SHL demo server so you can scan right away.</p>
-          <p id="share-status" class="muted"></p>
-          <textarea id="share-link" hidden readonly></textarea>
-          <p id="qr" aria-label="QR code for the SMART Health Link"></p>
-        </section>
+       
       </div>
 
       <p><a href="./" id="sign-out">Sign out</a></p>
