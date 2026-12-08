@@ -55,7 +55,43 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
 }
+.emergency-call {
+  padding: 1rem;
+  border: 1px solid #d6e5e1;
+  border-radius: 12px;
+  background: #f4faf8;
+}
 
+.emergency-call label,
+.emergency-call select {
+  display: block;
+  width: 100%;
+}
+
+.emergency-call select {
+  box-sizing: border-box;
+  margin-top: 0.4rem;
+  padding: 0.65rem;
+  border: 1px solid #b8ccc6;
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+}
+
+#emergency-call-button {
+  display: inline-block;
+  margin-top: 0.5rem;
+  padding: 0.7rem 1rem;
+  border-radius: 8px;
+  background: #b42318;
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+#emergency-call-button[hidden] {
+  display: none;
+}
 .ips-share {
   min-width: 0;
   margin-top: 0;
@@ -130,6 +166,20 @@
         <h3>Current medications</h3>
         <ul id="ips-medications"></ul>
       </section>
+      <section class="emergency-call">
+  <h3>Emergency services</h3>
+
+  <label for="emergency-country">Country you’re in</label>
+  <select id="emergency-country">
+    <option value="">Choose a country</option>
+    <option value="911">United States — 911</option>
+    <option value="999">United Kingdom — 999</option>
+    <option value="112">France — 112</option>
+  </select>
+
+  <p id="emergency-number">Choose a country to see its number.</p>
+  <a id="emergency-call-button" hidden>Call emergency services</a>
+</section>
     </div>
   </div>
 
