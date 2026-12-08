@@ -517,6 +517,25 @@ function medicationLine(item) {
       node.hidden = false;
       node.textContent = (error && error.message) || String(error);
     }
+    const emergencyCountry = document.getElementById("emergency-country");
+const emergencyNumber = document.getElementById("emergency-number");
+const emergencyCallButton = document.getElementById("emergency-call-button");
+
+emergencyCountry.addEventListener("change", () => {
+  const number = emergencyCountry.value;
+
+  if (!number) {
+    emergencyNumber.textContent = "Choose a country to see its number.";
+    emergencyCallButton.hidden = true;
+    emergencyCallButton.removeAttribute("href");
+    return;
+  }
+
+  emergencyNumber.textContent = `Emergency number: ${number}`;
+  emergencyCallButton.href = `tel:${number}`;
+  emergencyCallButton.textContent = `Call emergency services (${number})`;
+  emergencyCallButton.hidden = false;
+});
   </script>
 </body>
 </html>
