@@ -41,7 +41,29 @@
       .brand-logo { width: min(100%, 22rem); }
       .summary-grid { grid-template-columns: 1fr; }
       .share-card { grid-column: auto; }
+      .ips-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .ips-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  @media (max-width: 640px) {
+    .ips-header {
+      align-items: flex-start;
+      flex-direction: column;
     }
+
+    .ips-grid {
+      grid-template-columns: 1fr;
+    }
+  }
   </style>
 </head>
 <body>
@@ -59,11 +81,32 @@
       </ul>
     </section>
 
-    <section id="record" hidden>
-      <section class="card patient-card" aria-labelledby="patient-heading">
-        <h2 id="patient-heading">Patient</h2>
-        <p id="identity"></p>
-      </section>
+    <section class="card ips-card" aria-labelledby="ips-heading">
+  <div class="ips-header">
+    <div>
+      <h2 id="ips-heading">International Patient Summary</h2>
+      <p>Emergency information first · Full health details below</p>
+    </div>
+    <button id="share" type="button">Create health link</button>
+  </div>
+
+  <p id="identity"></p>
+
+  <div class="ips-grid">
+    <section>
+      <h3>Allergies & reactions</h3>
+      <ul id="ips-allergies"></ul>
+    </section>
+    <section>
+      <h3>Current conditions</h3>
+      <ul id="ips-problems"></ul>
+    </section>
+    <section>
+      <h3>Current medications</h3>
+      <ul id="ips-medications"></ul>
+    </section>
+  </div>
+</section>
 
       <div class="summary-grid">
         <section class="card" aria-labelledby="problems-heading">
@@ -89,7 +132,6 @@
         <section class="card share-card" aria-labelledby="share-heading">
           <h2 id="share-heading">SMART Health Link</h2>
           <p class="muted">Creates a SMART Health Link and hosts the encrypted summary on the public SHL demo server so you can scan right away.</p>
-          <p><button id="share" type="button">Create health link</button></p>
           <p id="share-status" class="muted"></p>
           <textarea id="share-link" hidden readonly></textarea>
           <p id="qr" aria-label="QR code for the SMART Health Link"></p>
@@ -172,14 +214,52 @@
       fillList("medications", data.medications, medicationName);
       fillList("immunizations", data.immunizations, function (item) { return codeText(item.vaccineCode); });
       fillList("results", data.results, resultLine);
+      fillList("ips-allergies", data.allergies, allergyLine);
+      fillList("ips-problems", data.problems, conditionLine);
+      fillList("ips-medications", data.medications, medicationLine);
+    }
+      function conditionLine(item) {
+  var parts = [codeText(item.code)];
+  if (item.clinicalStatus) parts.push("Status: " + codeText(item.clinicalStatus));
+  parts.push(item.severity
+    ? "Severity: " + codeText(item.severity)
+    : "Severity not recorded");
+  return parts.filter(Boolean).join(" · ");
     }
 
+function allergyLine(item) {
+  var reactions = [];
+  (item.reaction || []).forEach(function (reaction) {
+    (reaction.manifestation || []).forEach(function (manifestation) {
+      var text = codeText(manifestation);
+      if (text) reactions.push(text);
+      });
+    });
+
+  return [
+    codeText(item.code),
+    reactions.length ? "Reaction: " + reactions.join(", ") : "Reaction not recorded",
+    item.criticality ? "Criticality: " + item.criticality : "Criticality not recorded"
+  ].filter(Boolean).join(" · ");
+    }
+
+function medicationLine(item) {
+  var details = (item.dosageInstruction || [])
+    .map(function (instruction) { return instruction.text; })
+    .filter(Boolean)
+    .join("; ");
+
+  return [
+    medicationName(item),
+    details || "Dose details not recorded"
+  ].filter(Boolean).join(" · ");
+    }
     function fillList(id, items, label) {
       var list = document.getElementById(id);
       list.textContent = "";
       if (!items.length) {
         var empty = document.createElement("li");
-        empty.textContent = "None recorded";
+        empty.textContent = "No Information available";
         list.appendChild(empty);
         return;
       }
