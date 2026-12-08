@@ -449,10 +449,18 @@ function medicationLine(item) {
     }
 
     function codeText(codeable) {
-      if (!codeable) return "";
-      if (codeable.text) return codeable.text;
-      var coding = (codeable.coding || [])[0];
-      return (coding && (coding.display || coding.code)) || "";
+  if (!codeable) return "";
+  if (codeable.text) return codeable.text;
+
+  var codings = codeable.coding || [];
+  var codingWithDisplay = codings.find(function (item) {
+    return item.display;
+  });
+
+  return (codingWithDisplay && codingWithDisplay.display)
+    || (codings[0] && codings[0].code)
+    || "";
+  }
     }
 
     function medicationName(resource) {
