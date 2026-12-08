@@ -53,17 +53,54 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1rem;
   }
+  .ips-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 20rem);
+  gap: 1.25rem;
+  align-items: start;
+}
 
+.ips-main {
+  min-width: 0;
+}
+
+.ips-header {
+  margin-bottom: 0.75rem;
+}
+
+.ips-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.ips-share {
+  min-width: 0;
+  margin-top: 0;
+  padding: 1rem;
+  border: 1px solid #d9e3ea;
+  border-radius: 0.75rem;
+  background: #f3f8f8;
+}
+
+#share-link {
+  max-width: 100%;
+}
+
+#qr img,
+#qr canvas {
+  max-width: 100%;
+  height: auto;
+}
   @media (max-width: 640px) {
-    .ips-header {
-      align-items: flex-start;
-      flex-direction: column;
-    }
-
-    .ips-grid {
-      grid-template-columns: 1fr;
-    }
+    .ips-card {
+    grid-template-columns: 1fr;
   }
+
+  .ips-grid {
+    grid-template-columns: 1fr;
+  } 
+}
   </style>
 </head>
 <body>
