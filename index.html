@@ -82,55 +82,42 @@
     </section>
 <section id="record" hidden>
     <section class="card ips-card" aria-labelledby="ips-heading">
-  <div class="ips-header">
-    <div>
+  <div class="ips-main">
+    <div class="ips-header">
       <h2 id="ips-heading">International Patient Summary</h2>
       <p>Emergency information first · Full health details below</p>
     </div>
-    <aside class="ips-share" aria-labelledby="share-heading">
-  <h2 id="share-heading">SMART Health Link</h2>
-  <p class="muted">
-    Create a link and QR code to share your encrypted summary.
-  </p>
-  <button id="share" type="button">Create health link</button>
-  <p id="share-status" class="muted"></p>
-  <textarea id="share-link" hidden readonly></textarea>
-  <p id="qr" aria-label="QR code for the SMART Health Link"></p>
-</aside>
+
+    <p id="identity"></p>
+
+    <div class="ips-grid">
+      <section>
+        <h3>Allergies & reactions</h3>
+        <ul id="ips-allergies"></ul>
+      </section>
+      <section>
+        <h3>Current conditions</h3>
+        <ul id="ips-problems"></ul>
+      </section>
+      <section>
+        <h3>Current medications</h3>
+        <ul id="ips-medications"></ul>
+      </section>
+    </div>
   </div>
 
-  <p id="identity"></p>
-
-  <div class="ips-grid">
-    <section>
-      <h3>Allergies & reactions</h3>
-      <ul id="ips-allergies"></ul>
-    </section>
-    <section>
-      <h3>Current conditions</h3>
-      <ul id="ips-problems"></ul>
-    </section>
-    <section>
-      <h3>Current medications</h3>
-      <ul id="ips-medications"></ul>
-    </section>
-  </div>
+  <aside class="ips-share" aria-labelledby="share-heading">
+    <h2 id="share-heading">SMART Health Link</h2>
+    <p class="muted">Create a link and QR code to share your encrypted summary.</p>
+    <button id="share" type="button">Create health link</button>
+    <p id="share-status" class="muted"></p>
+    <textarea id="share-link" hidden readonly></textarea>
+    <p id="qr" aria-label="QR code for the SMART Health Link"></p>
+  </aside>
 </section>
 
       <div class="summary-grid">
-        <section class="card" aria-labelledby="problems-heading">
-          <h2 id="problems-heading">Conditions and Severity</h2>
-          <ul id="problems"></ul>
-        </section>
-        <section class="card" aria-labelledby="allergies-heading">
-          <h2 id="allergies-heading">Allergies</h2>
-          <ul id="allergies"></ul>
-        </section>
-        <section class="card" aria-labelledby="medications-heading">
-          <h2 id="medications-heading">Medications</h2>
-          <ul id="medications"></ul>
-        </section>
-        <section class="card" aria-labelledby="immunizations-heading">
+          <section class="card" aria-labelledby="immunizations-heading">
           <h2 id="immunizations-heading">Immunizations</h2>
           <ul id="immunizations"></ul>
         </section>
