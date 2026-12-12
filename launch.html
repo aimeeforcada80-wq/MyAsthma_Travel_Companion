@@ -1,57 +1,74 @@
-var identifierSystem =
-  "https://aimeeforcada80-wq.github.io/MyAsthma_Travel_Companion";
-var identifierValue = "ATC-001";
-var fhirBase = "https://launch.smarthealthit.org/v/r4/fhir";
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in | SMART Patient App</title>
+  <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Starting patient sign-in…</h1>
+    <p id="error" role="alert"></p>
+  </main>
 
-var searchUrl =
-  fhirBase + "/Patient?identifier=" +
-  encodeURIComponent(identifierSystem + "|" + identifierValue);
+  <script>
+    var identifierSystem =
+      "https://aimeeforcada80-wq.github.io/MyAsthma_Travel_Companion";
+    var identifierValue = "ATC-001";
+    var fhirBase = "https://launch.smarthealthit.org/v/r4/fhir";
 
-fetch(searchUrl, {
-  headers: { Accept: "application/fhir+json" }
-})
-  .then(function (response) {
-    if (!response.ok) {
-      throw new Error("Patient search failed: HTTP " + response.status);
-    }
-    return response.json();
-  })
-  .then(function (bundle) {
-    var entries = bundle.entry || [];
+    var searchUrl =
+      fhirBase + "/Patient?identifier=" +
+      encodeURIComponent(identifierSystem + "|" + identifierValue);
 
-    if (entries.length !== 1) {
-      throw new Error(
-        "Expected one Patient with identifier ATC-001; found " + entries.length
-      );
-    }
+    fetch(searchUrl, {
+      headers: { Accept: "application/fhir+json" }
+    })
+      .then(function (response) {
+        if (!response.ok) {
+          throw new Error("Patient search failed: HTTP " + response.status);
+        }
+        return response.json();
+      })
+      .then(function (bundle) {
+        var entries = bundle.entry || [];
 
-    var currentPatientId = entries[0].resource.id;
+        if (entries.length !== 1) {
+          throw new Error(
+            "Expected one Patient with identifier ATC-001; found " +
+            entries.length
+          );
+        }
 
-    // Patient standalone launch; slot 2 supplies the current Patient ID.
-    var launchOptions = [
-      3, currentPatientId, "", "AUTO",
-      0, 0, 0,
-      "", "", "", "", "", "", "",
-      0, 1, ""
-    ];
+        var currentPatientId = entries[0].resource.id;
+        var launchOptions = [
+          3, currentPatientId, "", "AUTO",
+          0, 0, 0,
+          "", "", "", "", "", "", "",
+          0, 1, ""
+        ];
 
-    var config = btoa(JSON.stringify(launchOptions))
-      .replace(/=+$/g, "")
-      .replace(/\+/g, "-")
-      .replace(/\//g, "_");
+        var config = btoa(JSON.stringify(launchOptions))
+          .replace(/=+$/g, "")
+          .replace(/\+/g, "-")
+          .replace(/\//g, "_");
 
-    var sandboxIss =
-      "https://launch.smarthealthit.org/v/r4/sim/" + config + "/fhir";
+        var sandboxIss =
+          "https://launch.smarthealthit.org/v/r4/sim/" + config + "/fhir";
 
-    return FHIR.oauth2.authorize({
-      clientId: "my_web_app",
-      scope: "launch/patient openid fhirUser patient/Patient.read patient/AllergyIntolerance.read patient/Condition.read patient/MedicationRequest.read patient/Immunization.read patient/Observation.read",
-      redirectUri: "index.html",
-      iss: sandboxIss
-    });
-  })
-  .catch(function (error) {
-    document.querySelector("h1").textContent = "Could not start sign-in";
-    document.getElementById("error").textContent =
-      error.message || String(error);
-  });
+        return FHIR.oauth2.authorize({
+          clientId: "my_web_app",
+          scope: "launch/patient openid fhirUser patient/Patient.read patient/AllergyIntolerance.read patient/Condition.read patient/MedicationRequest.read patient/Immunization.read patient/Observation.read",
+          redirectUri: "index.html",
+          iss: sandboxIss
+        });
+      })
+      .catch(function (error) {
+        document.querySelector("h1").textContent = "Could not start sign-in";
+        document.getElementById("error").textContent =
+          error.message || String(error);
+      });
+  </script>
+</body>
+</html>
