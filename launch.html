@@ -1,49 +1,57 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sign in | SMART Patient App</title>
-  <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
-</head>
-<body>
-  <main>
-    <h1>Starting patient sign-in…</h1>
-    <p>You are leaving this page for the SMART sandbox. Sign in there as the patient, then the sandbox sends you back here.</p>
-    <p id="error"></p>
-  </main>
-  <script>
-    // Patient standalone against the SMART Health IT R4 sandbox.
-    // The sandbox reads the "/sim/..." segment and shows a patient login
-    // because the launch type is patient-standalone (the 3 below).
-    // A different iss on the query string wins, so the SMART Launcher can
-    // still start this same page.
+var identifierSystem =
+  "https://aimeeforcada80-wq.github.io/MyAsthma_Travel_Companion";
+var identifierValue = "ATC-001";
+var fhirBase = "https://launch.smarthealthit.org/v/r4/fhir";
+
+var searchUrl =
+  fhirBase + "/Patient?identifier=" +
+  encodeURIComponent(identifierSystem + "|" + identifierValue);
+
+fetch(searchUrl, {
+  headers: { Accept: "application/fhir+json" }
+})
+  .then(function (response) {
+    if (!response.ok) {
+      throw new Error("Patient search failed: HTTP " + response.status);
+    }
+    return response.json();
+  })
+  .then(function (bundle) {
+    var entries = bundle.entry || [];
+
+    if (entries.length !== 1) {
+      throw new Error(
+        "Expected one Patient with identifier ATC-001; found " + entries.length
+      );
+    }
+
+    var currentPatientId = entries[0].resource.id;
+
+    // Patient standalone launch; slot 2 supplies the current Patient ID.
     var launchOptions = [
-      3, "", "", "AUTO",
+      3, currentPatientId, "", "AUTO",
       0, 0, 0,
       "", "", "", "", "", "", "",
       0, 1, ""
     ];
 
-    var sandboxIss = "https://launch.smarthealthit.org/v/r4/sim/"
-      + btoa(JSON.stringify(launchOptions)).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_")
-      + "/fhir";
+    var config = btoa(JSON.stringify(launchOptions))
+      .replace(/=+$/g, "")
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_");
 
-    // authorize() redirects the browser. Code after it does not run
-    // unless the sandbox cannot be reached.
-    FHIR.oauth2.authorize({
-      // Public client. The sandbox does not require a registered secret.
+    var sandboxIss =
+      "https://launch.smarthealthit.org/v/r4/sim/" + config + "/fhir";
+
+    return FHIR.oauth2.authorize({
       clientId: "my_web_app",
-      // launch/patient asks the sandbox to pick the patient during sign-in.
       scope: "launch/patient openid fhirUser patient/Patient.read patient/AllergyIntolerance.read patient/Condition.read patient/MedicationRequest.read patient/Immunization.read patient/Observation.read",
-      // Must be this app's index.html. fhir-client turns the relative URL
-      // into the full GitHub Pages URL before sending it.
       redirectUri: "index.html",
       iss: sandboxIss
-    }).catch(function (error) {
-      document.querySelector("h1").textContent = "Could not start sign-in";
-      document.getElementById("error").textContent = error.message || String(error);
     });
-  </script>
-</body>
-</html>
+  })
+  .catch(function (error) {
+    document.querySelector("h1").textContent = "Could not start sign-in";
+    document.getElementById("error").textContent =
+      error.message || String(error);
+  });
