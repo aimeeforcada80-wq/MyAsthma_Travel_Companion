@@ -242,92 +242,64 @@ The SMART sandbox does not implement Patient/\$summary. Instead, it retrieves ea
 **Emergency services:** The app displays an emergency number based on the selected country. On a supported mobile device, tapping **Call emergency services** opens the phone dialer with that number ready. The user reviews the number and places the call.
 
 ## Requirement 3: SMART Workflow and Settings
-
 <table>
-<colgroup>
-<col style="width: 11%" />
-<col style="width: 52%" />
-<col style="width: 36%" />
-</colgroup>
-<thead>
-<tr>
-<th><strong>Component</strong></th>
-<th><blockquote>
-<p><strong>Code</strong></p>
-</blockquote></th>
-<th style="text-align: left;"><blockquote>
-<p><strong>In this app</strong></p>
-</blockquote></th>
-</tr>
-</thead>
+<thead><tr><th>Component</th><th>Code screenshots in sequence</th><th>In this app</th></tr></thead>
 <tbody>
 <tr>
 <td>SMART JavaScript library</td>
-<td><img src="readme_assets/media/image4.png" style="width:3.38352in;height:0.21211in" /></td>
+<td><p><img src="readme_assets/media/image4.png" alt="SMART JavaScript library screenshot 1" /></p></td>
 <td><strong>fhirclient.js v3.0.1.</strong> It manages SMART authorization, the token exchange and authenticated FHIR requests</td>
 </tr>
 <tr>
 <td>Launch type</td>
-<td><blockquote>
-<p><img src="readme_assets/media/image5.png" alt="SMART workflow code or diagram illustration 5" /><img src="readme_assets/media/image6.png" alt="SMART workflow code or diagram illustration 6" /></p>
-</blockquote></td>
-<td><strong>Patient-standalone launch</strong>: identified in the launch.html as (launchOptions = 3).<br />
+<td><p><img src="readme_assets/media/image5.png" alt="Launch type screenshot 1" /></p>
+<p><img src="readme_assets/media/image6.png" alt="Launch type screenshot 2" /></p></td>
+<td><strong>Patient-standalone launch</strong>: identified in the launch.html as (launchOptions = 3).<br/>
 <strong>Before</strong> authorization, it searches for the demo patient using identifier system <a href="https://aimeeforcada80-wq.github.io/MyAsthma_Travel_Companion">https://aimeeforcada80-wq.github.io/MyAsthma_Travel_Companion</a> and identifier value ATC-001, requires exactly one match and includes that Patient’s FHIR ID in the sandbox launch configuration. This avoids a manual patient picker; the user still completes sandbox sign-in and authorization. The app requests patient context with launch/patient.</td>
 </tr>
 <tr>
 <td>FHIR server base URL (iss)</td>
-<td><blockquote>
-<p><img src="readme_assets/media/image7.png" alt="SMART workflow code or diagram illustration 7" /></p>
-</blockquote></td>
+<td><p><img src="readme_assets/media/image7.png" alt="FHIR server base URL (iss) screenshot 1" /></p></td>
 <td><p>sandboxIss, as <a href="https://launch.smarthealthit.org/v/r4/sim/%7bconfig%7d/fhir">https://launch.smarthealthit.org/v/r4/sim/{config}/fhir</a>. Here, {config} encodes launch options, including the demo patient’s FHIR ID.</p>
 <p>FHIR.oauth2.authorize() uses the sandbox FHIR base URL to discover the authorization and token endpoints through {iss}/.well-known/smart-configuration</p></td>
 </tr>
 <tr>
 <td>Client ID</td>
-<td><blockquote>
-<p><img src="readme_assets/media/image8.png" style="width:1.67752in;height:0.16154in" /></p>
-</blockquote></td>
+<td><p><img src="readme_assets/media/image8.png" alt="Client ID screenshot 1" /></p></td>
 <td>“my_web_app”. This identifies the app to the authorization server. No client secret is passes in this browser code.</td>
 </tr>
 <tr>
 <td>Requested scopes</td>
-<td><blockquote>
-<p><img src="readme_assets/media/image9.png" style="width:3.38958in;height:0.18889in" /><img src="readme_assets/media/image10.png" style="width:0.90769in;height:0.21612in" /><img src="readme_assets/media/image11.png" style="width:2.44615in;height:0.21245in" /><img src="readme_assets/media/image12.png" style="width:3.38958in;height:0.23403in" /></p>
-</blockquote></td>
+<td><p><img src="readme_assets/media/image9.png" alt="Requested scopes screenshot 1" /></p>
+<p><img src="readme_assets/media/image10.png" alt="Requested scopes screenshot 2" /></p>
+<p><img src="readme_assets/media/image11.png" alt="Requested scopes screenshot 3" /></p>
+<p><img src="readme_assets/media/image12.png" alt="Requested scopes screenshot 4" /></p></td>
 <td><p>launch/patient returns patient context for the standalone launch. openid returns an ID token and fhirUser returns the signed-in user as a FHIR resource. The resources below request read access for the patient in the launch context. They correspond to the Patient and clinical information sections the app retrieves.</p>
-<p>patient/Patient.read<br />
-patient/AllergyIntolerance.read<br />
-patient/Condition.read<br />
-patient/MedicationRequest.read<br />
-patient/Immunization.read<br />
+<p>patient/Patient.read<br/>
+patient/AllergyIntolerance.read<br/>
+patient/Condition.read<br/>
+patient/MedicationRequest.read<br/>
+patient/Immunization.read<br/>
 patient/Observation.read.</p></td>
 </tr>
 <tr>
 <td>Redirect URI</td>
-<td><blockquote>
-<p><img src="readme_assets/media/image13.png" style="width:1.92517in;height:0.20835in" /></p>
-</blockquote></td>
+<td><p><img src="readme_assets/media/image13.png" alt="Redirect URI screenshot 1" /></p></td>
 <td>index.html, expected to resolve to <a href="https://aimeeforcada80-wq.github.io/MyAsthma_Travel_Companion/index.html">https://aimeeforcada80-wq.github.io/MyAsthma_Travel_Companion/index.html</a>. After authorization, the authorization server redirects the browser there with the authorization response. This URI must match one registered for the client.</td>
 </tr>
 <tr>
 <td>Starting authorization</td>
-<td><blockquote>
-<p><img src="readme_assets/media/image14.png" alt="SMART workflow code or diagram illustration 14" /></p>
-</blockquote></td>
+<td><p><img src="readme_assets/media/image14.png" alt="Starting authorization screenshot 1" /></p></td>
 <td>After finding the demo patient, launch.html calls FHIR.oauth2.authorize() with the app’s client ID “my_web_app”, scopes, redirect page index.html, and sandbox URL. fhirclient handles discovery, generates state, uses PKCE when supported, stores temporary authorization state in browser session storage, and redirects to the authorization endpoint.</td>
 </tr>
 <tr>
 <td>Completing authorization</td>
-<td><blockquote>
-<p><img src="readme_assets/media/image15.png" alt="SMART workflow code or diagram illustration 15" /></p>
-</blockquote></td>
+<td><p><img src="readme_assets/media/image15.png" alt="Completing authorization screenshot 1" /></p></td>
 <td>index.html calls FHIR.oauth2.ready(). The SMART client processes the authorization response and exchanges the code for an access token. It returns an authorized client with patient context, which the app uses for FHIR requests.</td>
 </tr>
 <tr>
 <td>Read the Patient Resources</td>
-<td><blockquote>
-<p><img src="readme_assets/media/image16.png" alt="SMART workflow code or diagram illustration 16" /></p>
-</blockquote></td>
+<td><p><img src="readme_assets/media/image16.png" alt="Read the Patient Resources screenshot 1" /></p></td>
 <td>Gets the patient ID from the client context, reads the Patient, and searches for each clinical resource. The client library attaches the access token to its authorized FHIR requests.</td>
 </tr>
 </tbody>
