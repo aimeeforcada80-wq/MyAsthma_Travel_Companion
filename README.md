@@ -1,31 +1,209 @@
-# SMART Patient App
+My Asthma Travel Companion
+A patient-facing SMART on FHIR application that retrieves synthetic health information from the SMART Health IT R4 Sandbox and presents it as an IPS-style emergency summary. The app supports travel preparedness with quick access to selected health information, country-specific emergency numbers, and sharing through an external SMART Health Link demonstration service and QR code.
+Application
+Item	Value
+Repository	https://github.com/aimeeforcada80-wq/MyAsthma_Travel_Companion
 
-A patient-facing SMART on FHIR app for GitHub Pages. The patient signs in against the SMART Health IT R4 sandbox. The app builds an International Patient Summary from that record and can create a SMART Health Link for it.
+Application URL	https://aimeeforcada80-wq.github.io/MyAsthma_Travel_Companion/
 
-## Files
+________________________________________
+Launch Instructions
+Demo Patient
+The application automatically searches for a synthetic patient using:
+Parameter	Value
+Identifier System	https://aimeeforcada80-wq.github.io/MyAsthma_Travel_Companion
+Identifier Value	ATC-001
+No manual patient selection is required. 
+Before SMART authorization begins, the application searches the sandbox for the synthetic demonstration patient (ATC-001). This app-specific lookup retrieves the patient’s FHIR ID; it is separate from the authorized FHIR resource retrieval that follows authorization.
+Steps
+1.	Open the App URL to view the landing page.
+2.	Select Sign in.
+3.	The application searches the SMART sandbox for the demonstration patient.
+4.	The application generates a SMART launch configuration.
+5.	SMART authorization begins.
+6.	Approve the requested permissions.
+7.	After authorization, the authorization server redirects the browser to index.html with the authorization response.
+8.	index.html completes sign-in, retrieves the patient’s clinical information, and displays the summary.
+9.	Health check opens health.html, a simple page that confirms the application is being served by the host. It does not perform SMART sign-in or retrieve patient data.
+Successful Launch
+A successful launch displays:
+•	Patient identity
+•	Allergies and reactions
+•	Conditions
+•	Medications
+•	Immunizations
+•	Observations and clinical results
+•	Emergency services selector
+•	SMART Health Link creation
+•	QR-code sharing
+________________________________________
+Requirement 1: Working App and Clear Purpose
+Intended User
+People with asthma who want key health information readily available while traveling or when receiving urgent care away from their usual healthcare providers.
+Problem Addressed
+Travelers may need to repeatedly explain their medical conditions, allergies, medications, and vaccination history. Important information may not be readily available during an emergency. The application addresses this problem by presenting an emergency-ready patient summary that can be viewed or shared when needed.
+User Capabilities
+Capability	Description
+SMART Sign-in	Authenticate using SMART on FHIR
+Patient Summary	View identity and demographic information
+Conditions	View recorded conditions, clinical status, and severity when available
+Allergies	View allergies, reactions, and criticality
+Medications	View medications and dosage instructions if recorded
+Immunizations	View vaccination history if recorded
+Results	View observations and clinical results
+Emergency Services	Access country-specific emergency numbers
+SMART Health Link	Generate a secure sharing link
+QR Sharing	Share the summary through a QR code
+Enhancements Beyond the Starter App
+Area	Starter App 	Asthma Travel Companion
+Patient selection	Opens a patient-browser popup and waits for the user to select a patient.	Searches for the designated demo patient by identifier and uses the matching FHIR ID in the sandbox launch configuration.
+SMART launch	Already uses patient-standalone SMART authorization with fhirclient, client ID my_web_app, index.html as the redirect, and read scopes for the listed resources.	Retains the same SMART authorization flow and automates the patient lookup and launch configuration.
+Emergency summary	Basic patient information in the starter interface; the starter launch requested read scopes for the listed clinical resources.	Consolidated, patient-facing IPS-style emergency summary built from Patient and five clinical-resource types.
+Travel assistance	No country-specific emergency selector in the starter launch page.	Emergency-services selector for the United States, United Kingdom, and France.
+User interface and branding	Plain patient-selection interface with basic controls.	Branded interface with a logo, teal color palette, responsive summary cards, and separate emergency and sharing sections.
 
-| File | Purpose |
-| --- | --- |
-| `index.html` | App home and OAuth redirect target. Shows an International Patient Summary and can create a SMART Health Link. |
-| `launch.html` | Patient standalone launch. Calls `FHIR.oauth2.authorize()`. |
-| `health.html` | Static hosting smoke check. |
-| `.nojekyll` | Serves the files as-is on GitHub Pages. |
-| `README.md` | Publishing instructions and how to sign in. |
+________________________________________
+Requirement 2: FHIR Data Retrieval and Use
+FHIR server URLs
+The app uses the SMART Health IT R4 Sandbox with two related URLs:
+•	Patient lookup before authorization: https://launch.smarthealthit.org/v/r4/fhir
+•	Authenticated FHIR service: https://launch.smarthealthit.org/v/r4/sim/{config}/fhir
+The {config} value is generated by launch.html from the sandbox launchOptions, including the demo patient’s FHIR ID. The app does not call Patient/$summary; it retrieves the resources individually.
+Resources Retrieved
+Resource	Request after authorization	How the app uses it
+Patient	client.patient.read() —
+reads the Patient in the SMART patient context	Displays identity and demographic details
+Condition	Condition?patient={id}&_count=20	Displays condition name, clinical status, and severity when recorded
+AllergyIntolerance	AllergyIntolerance?patient={id}&_count=20	Displays allergy, recorded reactions, and criticality when available
+MedicationRequest	MedicationRequest?patient={id}&_count=20	Displays medication name and dosage instructions when recorded
+Immunization	Immunization?patient={id}&_count=20	Displays vaccine information
+Observation	Observation?patient={id}&_count=20	Displays observation names and recorded values
+All FHIR reads listed below use GET requests through the authenticated SMART client. The identifier lookup in launch.html also uses GET, before authorization.
+How Resources Are Retrieved
+Before authorization, launch.html searches for the synthetic demo patient by identifier:
 
-## Publish and verify
 
-1. Put these files, including `.nojekyll`, at the root of a GitHub project repository and push them to `main`.
-2. In **Settings → Pages → Build and deployment**, select **Deploy from a branch**, then **main** and **/(root)**. Save.
-3. After deployment, open `launch.html` and sign in as a patient. The app opens `index.html` and shows the summary sections. **Create health link** encrypts the summary, hosts it on the public [SHL demo API](https://api.vaxx.link), and shows a QR code you can scan right away.
 
-| Page | Default GitHub Pages URL |
-| --- | --- |
-| App, after sign-in | `https://<owner>.github.io/<repo>/` |
-| Health check | `https://<owner>.github.io/<repo>/health.html` |
-| Patient sign-in | `https://<owner>.github.io/<repo>/launch.html` |
 
-These URLs assume a project site with the default domain. A repository named `<owner>.github.io` publishes at `https://<owner>.github.io/`, with the file paths directly under that root. [GitHub Pages setup](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+After authorization, index.html gets the patient ID from the SMART client and loads the Patient and clinical resources:
+ 
+Each clinical-resource search uses the patient ID and requests up to 20 results:
+ 
+How Resources Relate and Are Used
+The app gets the patient ID from client.patient.id and includes it in each clinical-resource search. The patient search parameter returns resources associated with that patient; the associated reference field vary by resource type.
+The SMART sandbox does not implement Patient/$summary. Instead, it retrieves each resource individually and assembles an IPS-style summary for display in the browser.
+loadSummary() groups the retrieved resources, and showSummary() displays them in the app. When the user creates a health link, ipsBundle() builds a FHIR document Bundle containing a Composition and the selected resources.
+Retrieval limits: Each clinical-resource search requests up to 20 results, and the code does not follow additional pages. Search errors are treated as empty results, so the interface displays “No Information available” for either an empty result or a failed search.
+Emergency services: The app displays an emergency number based on the selected country. On a supported mobile device, tapping Call emergency services opens the phone dialer with that number ready. The user reviews the number and places the call. 
+________________________________________
 
-## Patient sign-in
 
-`launch.html` starts a standalone launch at the [SMART Health IT R4 sandbox](https://launch.smarthealthit.org/). The scope includes `patient/Patient.read` plus the summary resources (AllergyIntolerance, Condition, MedicationRequest, Immunization, Observation). The sandbox does not implement `Patient/$summary`, so `index.html` assembles the [International Patient Summary](https://hl7.org/fhir/uv/ips/) in the browser. **Create health link** encrypts that document and hosts it on the public [SHL demo API](https://api.vaxx.link), then builds a [SMART Health Link](https://hl7.org/fhir/uv/smart-health-cards-and-links/links-specification.html) you can scan in the [viewer](https://viewer.tcpdev.org/). [HL7 SMART App Launch](https://hl7.org/fhir/smart-app-launch/app-launch.html)
+Requirement 3: SMART Workflow and Settings
+Component	Code 	In this app
+Launch type	
+Patient-standalone launch: identified in the launch.html as (launchOptions = 3). 
+Before authorization, it searches for the demo patient using identifier system https://aimeeforcada80-wq.github.io/MyAsthma_Travel_Companion and identifier value    ATC-001, requires exactly one match and includes that Patient’s FHIR ID in the sandbox launch configuration. This avoids a manual patient picker; the user still completes sandbox sign-in and authorization. The app requests patient context with launch/patient.
+FHIR server base URL (iss)	
+sandboxIss,  as https://launch.smarthealthit.org/v/r4/sim/{config}/fhir. Here, {config} encodes launch options, including the demo patient’s FHIR ID. 
+FHIR.oauth2.authorize() uses the sandbox FHIR base URL to discover the authorization and token endpoints through {iss}/.well-known/smart-configuration
+Client ID	
+“my_web_app”. This identifies the app to the authorization server. No client secret is passes in this browser code.
+Requested scopes	
+ launch/patient returns patient context for the standalone launch. openid returns an ID token and fhirUser returns the signed-in user as a FHIR resource. The resources below request read access for the patient in the launch context. They correspond to the Patient and clinical information sections the app retrieves.
+patient/Patient.read 
+patient/AllergyIntolerance.read 
+patient/Condition.read 
+patient/MedicationRequest.read 
+patient/Immunization.read 
+patient/Observation.read.
+Redirect URI	
+index.html, expected to resolve to https://aimeeforcada80-wq.github.io/MyAsthma_Travel_Companion/index.html. After authorization, the authorization server redirects the browser there with the authorization response. This URI must match one registered for the client.
+Starting authorization	
+After finding the demo patient, launch.html calls FHIR.oauth2.authorize() with the app’s client ID “my_web_app”, scopes, redirect page index.html, and sandbox URL. fhirclient handles discovery, generates state, uses PKCE when supported, stores temporary authorization state in browser session storage, and redirects to the authorization endpoint.
+Completing authorization	
+index.html calls FHIR.oauth2.ready(). The SMART client processes the authorization response and exchanges the code for an access token. It returns an authorized client with patient context, which the app uses for FHIR requests.
+Read the Patient Resources	
+Gets the patient ID from the client context, reads the Patient, and searches for each clinical resource. The client library attaches the access token to its authorized FHIR requests.
+
+SMART Workflow Sequence
+Flow: launch.html → search for the demo patient and build the sandbox URL → sandbox sign-in and authorization → redirect to index.html?code=…&state=… → FHIR.oauth2.ready() exchanges the code for an access token → authorized FHIR reads → summary display and optional sharing QR code. See the diagram below.
+ 
+
+ 
+
+
+
+
+
+________________________________________
+Requirement 4: Accurate and Understandable Information
+The application formats selected values from the retrieved FHIR resources for display while preserving their recorded meaning.
+When a clinical-resource search returns no results or fails, the interface displays “No Information available.”
+For individual fields that are missing, the app uses wording such as “Severity not recorded” or “Reaction not recorded.” Missing information does not establish that a condition, allergy, medication, immunization, or observation does not exist.
+The summary prioritizes information useful during travel and emergency situations.
+________________________________________
+Requirement 5: Responsible Development
+Synthetic Data
+The application uses only synthetic patient data from the SMART Health IT Sandbox.
+Secret Protection
+Protected Item	Approach
+Passwords	Not stored
+Client Secrets	Not used
+Access Tokens	Managed by fhirclient in browser session storage
+Browser configuration	Client ID and redirect URI are public; no client secret is included in the browser code
+Limitations
+•	Read-only application.
+•	Depends on available sandbox data.
+•	Emergency phone support currently includes the United States, United Kingdom, and France.
+•	SMART Health Link sharing depends on an external demonstration service.
+•	Not intended to provide medical advice or diagnosis.
+•	The current application focuses on asthma-related travel emergency preparedness. However, its SMART on FHIR, IPS, and SMART Health Link framework could be expanded to support additional diagnoses and chronic conditions requiring emergency-ready summaries and information sharing.
+________________________________________
+Requirement 6: Kill the Clipboard Feature
+Information Shared
+When the user creates a health link, the application combines the Patient, Condition, AllergyIntolerance, MedicationRequest, Immunization, and Observation resources into an IPS-style FHIR document Bundle.
+How It Works
+Step	Description
+1	Retrieve the patient and clinical resources through the authorized SMART client
+2	Create a Composition with sections for the summary content
+3	Build a FHIR document Bundle containing the Composition and selected resources
+4	Encrypt the Bundle
+5	Upload the encrypted file to the external demonstration service
+6	Construct the SMART Health Link from the service URL and decryption key
+7	Generate a QR code from the link
+Scanning the QR code opens the SMART Health Link viewer, which displays the IPS-style summary. The QR code points to the viewer link; it does not contain the summary itself.
+
+How It Reduces Repeated Information Collection
+Instead of repeatedly explaining conditions, allergies, medications, immunizations, and results, patients can share a QR code or SMART Health Link generated from the summary assembled from their FHIR record.
+Current Functionality
+•	SMART authorization
+•	FHIR resource retrieval
+•	IPS-style summary generation
+•	FHIR Composition creation
+•	SMART Health Link generation
+•	QR-code sharing
+•	Emergency services support
+Planned Improvements
+•	Additional countries and emergency numbers.
+•	Multilingual emergency summaries.
+•	Expanded travel-preparedness features.
+•	Support for additional diagnoses and chronic conditions.
+________________________________________
+Files
+File	Purpose
+launch.html	Searches for the demonstration patient and starts SMART authorization
+index.html	Retrieves FHIR resources and displays the IPS-style summary
+health.html	Deployment verification page
+logo.svg	Application branding
+README.md	Documentation and launch instructions
+________________________________________
+References
+
+- [HL7 FHIR R4 specification](https://hl7.org/fhir/R4/) — FHIR R4 resources, REST API, search, and document Bundles.
+- [SMART App Launch Implementation Guide](https://hl7.org/fhir/smart-app-launch/) — Standalone launch, authorization, scopes, patient context, redirect URIs, and PKCE.
+- [SMART JavaScript client documentation](https://docs.smarthealthit.org/client-js/) — `FHIR.oauth2.authorize()`, `FHIR.oauth2.ready()`, and authorized FHIR client usage.
+- [fhirclient 3.0.1 on jsDelivr](https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js) — Version of the JavaScript library loaded by the app.
+- [HL7 FHIR International Patient Summary Implementation Guide](https://hl7.org/fhir/uv/ips/) — IPS profiles and guidance for FHIR-based patient summaries.
+- [SMART Health Cards and Links Implementation Guide](https://hl7.org/fhir/uv/smart-health-cards-and-links/) — SMART Health Link specification.
+- [SMART Health IT App Launcher](https://launch.smarthealthit.org/) — Sandbox used to launch and test the application.
+- [Application repository](https://github.com/aimeeforcada80-wq/MyAsthmaTravelCompanion) — Source code for the Asthma Travel Companion.
